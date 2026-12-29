@@ -55,7 +55,7 @@ async function say(port, { n, say: text, next, language, voice, rate }) {
       sound.onended = () => answer({ ended: true });
       sound.onerror = () => answer({ error: "The voice could not be played." });
       if (!port.paused) await sound.play().catch(e => e.name !== "AbortError" && answer({ error: "The voice could not be played." }));
-      return answer({ started: true });
+      return answer({ started: true, by: voice });
     }
   }
   const all = await voices();
@@ -72,7 +72,7 @@ async function say(port, { n, say: text, next, language, voice, rate }) {
   words.onend = () => answer({ ended: true });
   words.onerror = e => !/canceled|interrupted/.test(e.error) && answer({ error: "The voice could not be played." });
   speechSynthesis.speak(words);
-  answer({ started: true });
+  answer({ started: true, by: "browser" });
 }
 
 chrome.runtime.onConnect.addListener(port => {

@@ -94,18 +94,20 @@
     button:focus-visible { outline: 2px solid #a9b3ff; }
     svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
     span { max-width: 300px; padding: 0 8px; line-height: 1.35; color: #c9cbdb; }
-    span:empty { display: none; }
+    span:empty, [hidden] { display: none; }
   </style><div role="group" aria-label="Read aloud">
     <button title="Sentence before"><svg viewBox="0 0 16 16"><path d="M10 3.500L5.500 8l4.500 4.500"/></svg></button>
     <button class="main"><svg viewBox="0 0 16 16"><path/></svg></button>
     <button title="Next sentence"><svg viewBox="0 0 16 16"><path d="M6 3.500L10.500 8L6 12.500"/></svg></button>
-    <button title="Speed"></button><span role="status"></span>
+    <button title="Speed"></button><button title="Change the voice" hidden></button><span role="status"></span>
     <button title="Stop"><svg viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8"/></svg></button></div>`;
-  const [before, middle, next, speed, stop] = root.querySelectorAll("button");
+  const [before, middle, next, speed, who, stop] = root.querySelectorAll("button");
   const status = root.querySelector("span");
   let playing = true;
   let rate = 1;
   let voice = "amy";
+  const VOICES = { amy: "Amy", ryan: "Ryan", browser: "Browser" };
+  let changed = false;
   function paint() {
     middle.title = playing ? "Pause" : "Go on";
     middle.setAttribute("aria-label", middle.title);
@@ -125,14 +127,18 @@
     if (port || closed) return;
     port = chrome.runtime.connect({ name: "speak" });
     port.onDisconnect.addListener(() => (port = null));
-    port.onMessage.addListener(({ n, ended, error }) => {
+    port.onMessage.addListener(({ n, ended, error, by }) => {
       if (n !== number || closed) return;
       if (error) {
         playing = false;
         status.textContent = error;
         return paint();
       }
-      status.textContent = "";
+      if (by) {
+        who.textContent = VOICES[by];
+        status.textContent = changed && by !== voice ? "Amy and Ryan need the voice helper, see Options." : "";
+        changed = false;
+      }
       if (!ended) return;
       if (now + 1 >= all.length) return close();
       now++;
@@ -180,6 +186,17 @@
     paint();
   };
 
+  who.onclick = e => {
+    if (!e.isTrusted) return;
+    const names = Object.keys(VOICES);
+    voice = names[(names.indexOf(voice) + 1) % names.length];
+    chrome.storage.local.set({ voice });
+    who.textContent = VOICES[voice];
+    changed = playing = true;
+    paint();
+    speak();
+  };
+
   globalThis.reeforaSpeaking = { close, get now() { return all[now]?.text; }, get count() { return all.length; } };
   document.documentElement.append(box);
   (async () => {
@@ -194,6 +211,8 @@
     }
     const found = await chrome.i18n.detectLanguage(all.slice(now, now + 12).map(s => s.text).join(" "));
     if (found?.isReliable && found.languages[0]) language = found.languages[0].language;
+    // Only English has more than one voice.
+    who.hidden = language.slice(0, 2).toLowerCase() !== "en";
     speak();
   })();
 })();

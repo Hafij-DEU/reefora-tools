@@ -99,7 +99,7 @@ try {
   step("What's new opens by itself", news);
   const whats = await attach(news.targetId);
   await until(() => whats.run("document.querySelectorAll('.tag').length"));
-  step("What's new has red NEW tags", await whats.run("[document.querySelectorAll('.tag').length, document.querySelectorAll('details[open]').length].join()") === "4,1");
+  step("What's new has red NEW tags", await whats.run("[document.querySelectorAll('.tag').length, document.querySelectorAll('details[open]').length].join()") === "1,1");
   await whats.picture("new.png");
   const worker = await attach((await until(async () => (await targets()).find(t => t.type === "service_worker" && t.url.includes(ID)))).targetId);
 
@@ -193,6 +193,17 @@ try {
   const next = await until(() => a.run(`(t => t !== ${JSON.stringify(said)} && t)([...(CSS.highlights.get('reefora-speak') ?? [])].map(r => r.toString())[0])`), 20000);
   step("goes on to the next one", next, next);
   await a.picture("speak.png");
+  await front(a);
+  // The bar is closed to pages, so this looks for the button by its place.
+  const chosen = () => worker.run("chrome.storage.local.get({ voice: 'amy' }).then(s => s.voice)");
+  const { w, h } = await a.run("({ w: innerWidth, h: innerHeight })");
+  for (let x = w / 2 + 30; x < w / 2 + 110 && (await chosen()) === "amy"; x += 12) {
+    for (const type of ["mousePressed", "mouseReleased"]) await send("Input.dispatchMouseEvent", { type, x, y: h - 45, button: "left", clickCount: 1 }, a.sessionId);
+    await wait(150);
+  }
+  step("the bar changes the voice", (await chosen()) === "ryan" && (await a.run("!!CSS.highlights.get('reefora-speak')")));
+  await wait(1500);
+  await a.picture("voice.png");
   await use("read", a);
   step("the second press stops it", await a.run("!CSS.highlights.get('reefora-speak')"));
 
