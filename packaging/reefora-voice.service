@@ -1,0 +1,7 @@
+[Unit]
+Description=Natural voices for Reefora Tools
+
+[Service]
+ExecStart=/usr/lib/reefora-voice/reefora-voice
+Nice=5
+NoNewPrivileges=yes

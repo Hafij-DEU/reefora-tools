@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Reefora Tools</title>
+<link rel="stylesheet" href="look.css">
+<body class="panel">
+  <main>
+    <h2>Tools</h2>
+    <div class="bigs">
+      <button class="big" data-tool="ai"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M7 2.500l1.300 3.700L12 7.500L8.300 8.800L7 12.500L5.700 8.800L2 7.500l3.700-1.300zM12.500 10.500v3M11 12h3"/></svg>Ask AI<em>Opens an AI next to the page.</em></button>
+      <button class="big" data-tool="read"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 6v4h2.500L9 13V3L5.500 6zM11 6a3 3 0 0 1 0 4M12.500 4a5.500 5.500 0 0 1 0 8"/></svg>Read aloud<em>Reads this page to you.</em></button>
+      <button class="big" data-tool="view"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.500 3.500h4.500l1 1l1-1h4.500v9H9l-1 1l-1-1H2.500zM8 4.500v9"/></svg>Reading view<em>Only the text and pictures, without the rest.</em></button>
+      <button class="big" data-tool="translate"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.500 4h6M5.500 2.500V4M7.500 4c-.5 3-2.500 5-5 6M4 6c1 2 2.500 3 4 3.800M8 13.500l3-7l3 7M9 11.300h4"/></svg>Translate<em>Translates this page.</em></button>
+      <button class="big" data-tool="text"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3.500h10M8 3.500v9M6 12.500h4"/></svg>Translate text<em>Translates words that you type or paste.</em></button>
+      <button class="big" data-tool="shot"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.500 5h2.500l1-1.500h4L11 5h2.500v7.500h-11zM8 6.500a2 2 0 1 0 0 4a2 2 0 0 0 0-4"/></svg>Snapshot<em>Saves a picture of the part you see.</em></button>
+      <button class="big" data-tool="whole"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.500h8v11H4zM6 5.500h4M6 8h4M6 10.500h4"/></svg>Scroll shot<em>Saves one long picture of the whole page.</em></button>
+      <button class="big" data-tool="pdf"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.500h5.500l3 3v8H4zM9 2.500v3.500h3.500M8 7.500v4M6.300 10L8 11.700L9.700 10"/></svg>Save PDF<em>Saves this page as a PDF file.</em></button>
+      <button class="big" data-tool="qr"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3h4v4H3zM9 3h4v4H9zM3 9h4v4H3zM9 9h1.500v1.500H9zM11.500 11.500H13V13h-1.500z"/></svg>QR code<em>Opens this page on a phone: point its camera at the code.</em></button>
+      <button class="big" data-tool="file"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.500 12.500V3.500H6.500L8 5h5.500v7.500zM2.500 7.500h11"/></svg>Open file<em>Opens a PDF, picture or video from this computer.</em></button>
+      <button class="big" data-tool="options"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.500 5h6M11.500 5h2M10 3.500v3M2.500 11h2M7.500 11h6M6 9.500v3"/></svg>Options<em>Voice, languages and websites.</em></button>
+      <button class="big" data-tool="new"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.500l1.600 3.600l3.900.4l-2.900 2.600l.8 3.900L8 11l-3.400 2l.8-3.900L2.500 6.500l3.900-.4z"/></svg>What’s new<em>The changes of the last versions.</em></button>
+      <p>Point at a tool to see what it does.</p>
+    </div>
+    <p id="note" role="status"></p>
+
+    <section id="qr" hidden>
+      <h2>QR code of this page</h2>
+      <canvas></canvas>
+      <p></p>
+    </section>
+
+    <form id="text" hidden>
+      <h2>Translate a text</h2>
+      <textarea rows="4" maxlength="4500" required aria-label="Text"></textarea>
+      <div class="line"><select aria-label="Into which language"><option value="en">English</option><option value="tr">Turkish</option><option value="bn">Bangla</option><option value="de">German</option><option value="fr">French</option><option value="es">Spanish</option><option value="it">Italian</option><option value="pt">Portuguese</option><option value="nl">Dutch</option><option value="pl">Polish</option><option value="ru">Russian</option><option value="uk">Ukrainian</option><option value="ar">Arabic</option><option value="fa">Persian</option><option value="ur">Urdu</option><option value="hi">Hindi</option><option value="id">Indonesian</option><option value="ms">Malay</option><option value="vi">Vietnamese</option><option value="th">Thai</option><option value="ja">Japanese</option><option value="ko">Korean</option><option value="zh-CN">Chinese</option><option value="el">Greek</option><option value="sv">Swedish</option><option value="ro">Romanian</option><option value="hu">Hungarian</option><option value="cs">Czech</option></select><button>Translate</button></div>
+      <output></output>
+      <p class="info">The text is sent to Google Translate.</p>
+    </form>
+
+    <h2>Websites in English</h2>
+    <div class="card">
+      <button class="row" role="switch" id="english"><span>Open websites in English<small>Uses the website’s own English version</small></span><i></i></button>
+      <button class="row" role="switch" id="original"><span>Keep this website as it is<small></small></span><i></i></button>
+    </div>
+  </main>
+  <section id="ai" aria-label="Ask AI" hidden>
+    <header>
+      <button id="ai-back" title="Back to the tools" aria-label="Back to the tools"><svg viewBox="0 0 16 16"><path d="M10 3.500L5.500 8l4.500 4.500"/></svg></button>
+      <select id="ai-site" aria-label="AI website"></select>
+      <button id="ai-page" title="Puts the text of the open page into the box of the AI">Add page</button>
+      <button id="ai-live" title="When you click into the AI, it gets the page you have open">Live</button>
+      <button id="ai-again" title="Load again" aria-label="Load again"><svg viewBox="0 0 16 16"><path d="M13 8a5 5 0 1 1-1.500-3.500M13 2.500v3h-3"/></svg></button>
+      <button id="ai-tab" title="Open in a tab, for example to sign in" aria-label="Open in a tab"><svg viewBox="0 0 16 16"><path d="M9 3h4v4M13 3L7.500 8.500M11 9.500V13H3V5h3.500"/></svg></button>
+    </header>
+    <button id="ai-not" hidden></button>
+    <p id="ai-note" role="status"></p>
+  </section>
+  <input type="file" id="picker" accept=".pdf,.txt,image/png,image/jpeg,image/gif,image/webp,video/*,audio/*" hidden>
+  <script type="module" src="panel.js"></script>
+</body>
+</html>

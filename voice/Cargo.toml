@@ -1,0 +1,12 @@
+[package]
+name = "reefora-voice"
+version = "1.0.0"
+edition = "2024"
+license = "GPL-3.0-only"
+description = "Natural voices for Reefora Tools, made on this computer with Piper"
+
+[profile.release]
+opt-level = "s"
+lto = true
+panic = "abort"
+strip = true

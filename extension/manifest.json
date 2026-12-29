@@ -1,0 +1,104 @@
+{
+  "manifest_version": 3,
+  "name": "Reefora Tools",
+  "version": "1.1.0",
+  "minimum_chrome_version": "120",
+  "description": "Ask AI, reading view, read aloud, translate, snapshots, QR codes and websites in English, in one side panel.",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAjbCMdl08XD3y7HliD2Dq35XsYsgLJ3DYPjcalHZs+jj/1cfrzoMTYe+IFCuUuYrdv/xwAaQ9EID4/SkBckM3af+R9O3DZSkuA60D9OqBirTI/8YZEDFXQmga7z1/EgSB0wZ5OZdUmOdaHmWmLgjpxUQ0au6Cj/IB43F1Xlw+NxFxzCr6P3eJD2IncsGfnmUuJSHaWoKcbtaZJk3pTPmuODxxzQLTNWhkuBsIpnTTJFAM07waHQcEEDVFxbFY5veDyRoVpRSImDOHlZ8d2KMliq4aY3iheon4dA/Zl4TJjG/e8pSGdgFurCSinmXnz9itnZhf3Qy2WfEONLMJ8MSdjQIDAQAB",
+  "icons": {
+    "16": "icons/16.png",
+    "32": "icons/32.png",
+    "48": "icons/48.png",
+    "128": "icons/128.png"
+  },
+  "action": {
+    "default_title": "Reefora Tools",
+    "default_icon": {
+      "16": "icons/16.png",
+      "32": "icons/32.png"
+    }
+  },
+  "side_panel": {
+    "default_path": "panel.html"
+  },
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "options_ui": {
+    "page": "options.html",
+    "open_in_tab": true
+  },
+  "permissions": [
+    "storage",
+    "scripting",
+    "sidePanel",
+    "contextMenus",
+    "downloads",
+    "offscreen",
+    "declarativeNetRequestWithHostAccess"
+  ],
+  "host_permissions": [
+    "<all_urls>"
+  ],
+  "commands": {
+    "_execute_action": {
+      "suggested_key": {
+        "default": "Alt+Q"
+      }
+    },
+    "view": {
+      "suggested_key": {
+        "default": "Alt+R"
+      },
+      "description": "Reading view"
+    },
+    "read": {
+      "suggested_key": {
+        "default": "Alt+U"
+      },
+      "description": "Read aloud"
+    },
+    "shot": {
+      "suggested_key": {
+        "default": "Alt+S"
+      },
+      "description": "Snapshot"
+    },
+    "translate": {
+      "description": "Translate this page"
+    }
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "http://*/*",
+        "https://*/*"
+      ],
+      "js": [
+        "page/card.js",
+        "page/english.js"
+      ],
+      "run_at": "document_end"
+    },
+    {
+      "matches": [
+        "https://chatgpt.com/*",
+        "https://gemini.google.com/*",
+        "https://claude.ai/*",
+        "https://copilot.microsoft.com/*",
+        "https://www.perplexity.ai/*",
+        "https://chat.deepseek.com/*",
+        "https://grok.com/*",
+        "https://chat.mistral.ai/*",
+        "https://copilot.com/*",
+        "https://www.copilot.com/*"
+      ],
+      "js": [
+        "page/ai-box.js"
+      ],
+      "run_at": "document_idle",
+      "all_frames": true
+    }
+  ]
+}

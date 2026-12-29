@@ -1,0 +1,48 @@
+{
+  "releases": [
+    {
+      "version": "1.1.0",
+      "date": "2026-12-29",
+      "changes": [
+        {
+          "type": "new",
+          "text": "Ask AI: ChatGPT, Gemini, Claude and other AI websites open in the side panel, next to your page."
+        },
+        {
+          "type": "new",
+          "text": "“Add page” puts the text of the open page into the box of the AI. You write your question and send it yourself."
+        },
+        {
+          "type": "new",
+          "text": "Live: when you click into the AI, it gets the page you have open. You can turn it off for single websites."
+        },
+        {
+          "type": "improved",
+          "text": "The keys, such as Alt+R, are now in Options."
+        }
+      ]
+    },
+    {
+      "version": "1.0.0",
+      "date": "2026-12-29",
+      "changes": [
+        {
+          "type": "new",
+          "text": "All tools in one side panel, as blocks with icons: reading view, read aloud, translate, snapshot, scroll shot, save PDF and QR code."
+        },
+        {
+          "type": "new",
+          "text": "Websites open in English. When a website has no English version, Reefora offers to translate the page."
+        },
+        {
+          "type": "new",
+          "text": "Read aloud marks the sentence it is reading, and can use the natural voices Amy and Ryan with the voice helper."
+        },
+        {
+          "type": "new",
+          "text": "Translate text: type or paste words and get them in your language."
+        }
+      ]
+    }
+  ]
+}
