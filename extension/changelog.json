@@ -1,6 +1,24 @@
 {
   "releases": [
     {
+      "version": "1.3.0",
+      "date": "2026-12-29",
+      "changes": [
+        {
+          "type": "improved",
+          "text": "The tools open in a small window with only the buttons and one switch, instead of the big side panel."
+        },
+        {
+          "type": "fixed",
+          "text": "Opening the tools no longer closes Ask AI. The side panel is now only for the AI and stays open."
+        },
+        {
+          "type": "improved",
+          "text": "Open file shows the file in one tab, and you can drop a file there."
+        }
+      ]
+    },
+    {
       "version": "1.2.0",
       "date": "2026-12-29",
       "changes": [

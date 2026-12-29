@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// Does what the panel, the keys and the right-click menu ask for.
+// Does what the small window, the keys and the right-click menu ask for.
 
 const local = chrome.storage.local;
 const session = chrome.storage.session;
 
-// The panel. Browsers without a side panel, such as Opera, show it as a pop-up.
-if (chrome.sidePanel) chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: true }).catch(() => {});
-else chrome.action.setPopup({ popup: "panel.html" });
+// The button opens the small window of the tools. The side panel is only for Ask
+// AI, so it stays open. The browser remembers the older setting, so it is changed here.
+chrome.sidePanel?.setPanelBehavior({ openPanelOnActionClick: false }).catch(() => {});
 
 chrome.runtime.onInstalled.addListener(async ({ reason }) => {
   chrome.contextMenus.removeAll(() => {
@@ -170,10 +170,8 @@ async function use(name, tab) {
 chrome.commands.onCommand.addListener((name, tab) => void use(name, tab));
 chrome.contextMenus.onClicked.addListener(async ({ menuItemId, selectionText }, tab) => {
   if (menuItemId !== "words") return void use(menuItemId, tab);
-  // The panel may only be opened at once, before anything is waited for.
-  const opened = chrome.sidePanel?.open({ windowId: tab.windowId });
   await session.set({ words: selectionText });
-  await opened;
+  await chrome.action.openPopup({ windowId: tab.windowId }).catch(() => chrome.tabs.create({ url: "tools.html" }));
 });
 
 // Messages

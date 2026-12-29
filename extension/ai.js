@@ -91,21 +91,6 @@ async function give(asked) {
   } else if (asked) say("The AI has no box for the question yet. Sign in first, or wait a moment.");
 }
 
-export async function openAi() {
-  await paint();
-  document.body.classList.add("with-ai");
-  box.hidden = false;
-  if (!frame) await load();
-}
-/** Shows a message of another tool while the AI is open. */
-export const noteAi = say;
-
-/** Back to the tools. The conversation stays as it is. */
-function closeAi() {
-  box.hidden = true;
-  document.body.classList.remove("with-ai");
-}
-
 // The user has clicked or typed in the AI. This comes from page/ai-box.js, the
 // website cannot say it. Panels of other windows hear it too.
 chrome.runtime.onMessage.addListener((message, sender) => {
@@ -115,7 +100,6 @@ chrome.runtime.onMessage.addListener((message, sender) => {
   }, 60);
 });
 
-$("ai-back").onclick = closeAi;
 $("ai-page").onclick = () => give(true);
 $("ai-tab").onclick = () => chrome.tabs.create({ url: site()[2] });
 $("ai-again").onclick = load;
@@ -137,3 +121,5 @@ $("ai-not").onclick = async () => {
 chrome.storage.onChanged.addListener(paint);
 chrome.tabs.onActivated.addListener(paint);
 chrome.tabs.onUpdated.addListener((_, { url }) => url && paint());
+await paint();
+await load();

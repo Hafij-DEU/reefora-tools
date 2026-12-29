@@ -89,7 +89,7 @@ async function attach(targetId) {
       const { data } = await send("Page.captureScreenshot", {}, sessionId);
       writeFileSync(join(work, name), Buffer.from(data, "base64"));
     },
-    size: (width, height) => send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: false }, sessionId),
+    size: (width, height, scale = 1) => send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: scale, mobile: false }, sessionId),
     dark: on => send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-color-scheme", value: on ? "dark" : "light" }] }, sessionId),
   };
 }
@@ -101,7 +101,7 @@ try {
   step("What's new opens by itself", news);
   const whats = await attach(news.targetId);
   await until(() => whats.run("document.querySelectorAll('.tag').length"));
-  step("What's new has red NEW tags", await whats.run("[document.querySelectorAll('.tag').length, document.querySelectorAll('details[open]').length].join()") === "4,1");
+  step("What's new has red NEW tags", await whats.run("[document.querySelectorAll('.tag').length, document.querySelectorAll('details[open]').length].join()") === "3,1");
   await whats.picture("new.png");
   const worker = await attach((await until(async () => (await targets()).find(t => t.type === "service_worker" && t.url.includes(ID)))).targetId);
 
@@ -170,13 +170,13 @@ try {
     await front(news);
     const side = await until(async () => (await targets()).find(t => t.url.endsWith("/panel.html")));
     step("the real side panel opens", side, side?.type);
-    const panel = await attach(side.targetId);
+    let panel = await attach(side.targetId);
     await panel.size(400, 760);
     await send("Emulation.setFocusEmulationEnabled", { enabled: true }, panel.sessionId);
     await wait(1000);
     for (const site of process.env.AI.split(",")) {
       await worker.run(`chrome.storage.local.set({ aiSite: "${site}", aiLive: false }).then(() => 1)`);
-      await panel.run("document.getElementById('ai').hidden || document.getElementById('ai-back').click(); document.querySelector('[data-tool=ai]').click(); 1");
+      await wait(300);
       await panel.run("document.getElementById('ai-again').click(), 1");
       const host = await panel.run(`import("./sites.js").then(({ SITES }) => new URL(SITES.find(s => s[0] === "${site}")[2]).hostname)`);
       const target = await until(async () => (await targets()).find(t => t.type === "iframe" && t.url.includes(host.split(".")[0])), 12000);
@@ -191,7 +191,8 @@ try {
       step(`${site}: is shown`, target, target?.url);
       step(`${site}: takes the page`, added.startsWith("The page is added"), added);
       if (target && added.startsWith("The page is added")) {
-        const inside = await attach(target.targetId);
+        // The frame may have been loaded again since.
+        const inside = await attach((await targets()).find(t => t.type === "iframe" && t.url.includes(host.split(".")[0])).targetId);
         const text = () => inside.run("(e => e.value ?? e.innerText)(document.activeElement)");
         await inside.run("document.execCommand('insertText', false, 'MY QUESTION'), 1");
         await panel.run("document.getElementById('ai-page').click(), 1");
@@ -201,22 +202,38 @@ try {
       }
       await panel.picture(`ai-${site}.png`);
     }
-    // Other tools while the AI is open
+    // The small window of the tools while the AI is open
     const frameId = async () => (await targets()).find(t => t.type === "iframe" && t.url.startsWith("https://"))?.targetId;
     const old = await frameId();
-    await panel.run("document.querySelector('#ai-tools [data-tool=read]').click(), 1");
-    step("read aloud next to the AI", (await until(() => news.run("!!CSS.highlights.get('reefora-speak')"))) && (await panel.run("!document.getElementById('ai').hidden")));
-    await panel.picture("ai-tools.png");
-    await panel.run("document.querySelector('#ai-tools [data-tool=read]').click(), 1");
-    await panel.run("document.getElementById('ai-back').click(), 1");
+    await front(news);
+    const openTools = async () => {
+      await worker.run(`chrome.action.openPopup({ windowId: ${windowId} }).then(() => 1)`, true);
+      return attach((await until(async () => (await targets()).find(t => t.url.endsWith("/tools.html")))).targetId);
+    };
+    const popup = await openTools();
+    await wait(500);
+    step("the button opens the small window", (await worker.run("chrome.action.getPopup({})")).endsWith("tools.html") && !(await worker.run("chrome.sidePanel.getPanelBehavior()")).openPanelOnActionClick, await popup.run("[innerWidth, document.documentElement.scrollHeight]"));
+    await popup.picture("popup.png");
+    popup.run("document.querySelector('[data-tool=read]').click(), 1", true).catch(() => {});
+    step("read aloud from it", await until(() => news.run("!!CSS.highlights.get('reefora-speak')")));
+    step("then it closes", await until(async () => !(await targets()).some(t => t.url.endsWith("/tools.html"))));
+    step("Ask AI stays open, with its conversation", old && old === (await frameId()));
+    await use("read", news);
+    // Ask AI from the small window, with the panel closed
+    await panel.run("close()").catch(() => {});
+    const gone = await until(async () => !(await targets()).some(t => t.url.endsWith("/panel.html")));
+    const again = await openTools();
     await wait(400);
-    await panel.run("document.querySelector('.bigs [data-tool=ai]').click(), 1");
-    await wait(600);
-    step("the conversation stays", old && old === (await frameId()));
+    again.run("document.querySelector('[data-tool=ai]').click(), 1", true).catch(() => {});
+    const second = await until(async () => (await targets()).find(t => t.url.endsWith("/panel.html")));
+    step("Ask AI opens from the small window", gone && second);
+    panel = await attach(second.targetId);
+    await panel.size(400, 760);
+    await send("Emulation.setFocusEmulationEnabled", { enabled: true }, panel.sessionId);
+    await wait(1000);
     // Live
     const bare = await openPage("/only");
     await worker.run("chrome.storage.local.set({ aiSite: 'gemini', aiLive: true }).then(() => 1)");
-    await panel.run("document.getElementById('ai-back').click(); document.querySelector('[data-tool=ai]').click(); 1");
     await wait(300);
     await panel.run("document.getElementById('ai-again').click(), 1");
     const target = await until(async () => (await targets()).find(t => t.type === "iframe" && t.url.includes("gemini.google.com")), 12000);
@@ -294,8 +311,8 @@ try {
   step("the page is in English", await until(() => only.run("/fish/i.test(document.body.innerText) && !/Deniz/.test(document.body.innerText)"), 15000), await only.run("document.body.innerText.slice(0, 90)"));
 
   // The panel
-  const panel = await openPage(`chrome-extension://${ID}/panel.html`);
-  await panel.size(360, 640);
+  const panel = await openPage(`chrome-extension://${ID}/tools.html`);
+  await panel.size(312, 420, 2);
   await panel.run("document.querySelector('[data-tool=text]').click(), 1");
   await panel.run("document.querySelector('#text textarea').value = 'Guten Morgen'; document.querySelector('#text').requestSubmit(); 1");
   step("translates a text", /good morning/i.test(await until(() => panel.run("(t => t.length > 2 && t)(document.querySelector('output').textContent)"), 10000)));
@@ -311,7 +328,11 @@ try {
   step("off means off", await off.run("location.pathname === '/tr/haber'"));
 
   // A file from this computer
-  step("opens a PDF file", await panel.run(`(() => { const pdf = new File(["%PDF-1.1\\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj 2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj 3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 200 200]>>endobj trailer<</Root 1 0 R>>"], "x.pdf", { type: "application/pdf" }); const list = new DataTransfer(); list.items.add(pdf); const p = document.querySelector("#picker"); p.files = list.files; p.dispatchEvent(new Event("change")); return true; })()`) && await until(async () => (await targets()).find(t => t.type === "page" && t.url.startsWith("blob:"))));
+  const filePage = await openPage(`chrome-extension://${ID}/file.html`);
+  await filePage.picture("file.png");
+  step("opens a PDF file", await filePage.run(`(() => { const pdf = new File(["%PDF-1.1\\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj 2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj 3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 200 200]>>endobj trailer<</Root 1 0 R>>"], "x.pdf", { type: "application/pdf" }); const list = new DataTransfer(); list.items.add(pdf); const p = document.querySelector("input"); p.files = list.files; p.dispatchEvent(new Event("change")); return true; })()`) && (await until(() => filePage.run("document.title === 'x.pdf' && document.querySelector('iframe')?.src.startsWith('blob:')"))));
+  await wait(1200);
+  await filePage.picture("pdf.png");
 
   // QR codes of all sizes, read by another program
   const codes = await panel.run(`import("./qr.js").then(({ qr }) => [9, 40, 90, 150, 300, 600, 1200].map(n => { const t = "https://example.com/" + "aB3-_".repeat(500).slice(0, n); return [t, qr(t).map(r => r.map(Number).join("")).join("\\n")]; }))`);

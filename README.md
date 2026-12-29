@@ -1,8 +1,8 @@
 # Reefora Tools
 
-Small everyday tools for Brave, Chrome, Edge and other Chromium browsers, together in one side panel.
+Small everyday tools for Brave, Chrome, Edge and other Chromium browsers, together in one small window. Ask AI opens in the side panel and stays there while you use the other tools.
 
-![Reading view with read aloud, and the side panel](docs/screenshot.png)
+![Reading view with read aloud, and the small window of the tools](docs/screenshot.png)
 
 - **Ask AI**: ChatGPT, Gemini, Claude, Copilot, Perplexity, DeepSeek, Grok or Le Chat next to your page, with your own login. "Add page" puts the text of the page into the box; you send it yourself. With "Live" this happens when you click into the AI. Live is off until you turn it on.
 - **Reading view**: only the text and pictures of an article.

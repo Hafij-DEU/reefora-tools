@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-import { noteAi, openAi } from "./ai.js";
+import { SITES } from "./sites.js";
 import { qr } from "./qr.js";
 
 const $ = id => document.getElementById(id);
@@ -8,7 +8,6 @@ const note = $("note");
 let timer = 0;
 
 function say(text, good = true) {
-  if (document.body.classList.contains("with-ai")) return noteAi(text);
   clearTimeout(timer);
   note.textContent = text;
   note.classList.toggle("bad", !good);
@@ -16,7 +15,9 @@ function say(text, good = true) {
 }
 const tabNow = async () => (await chrome.tabs.query({ active: true, currentWindow: true }))[0];
 
-// Tools that are in the panel itself
+const { id: windowId } = await chrome.windows.getCurrent();
+
+// Tools that are in this small window itself
 
 function open(id) {
   for (const part of ["qr", "text"]) $(part).hidden = part !== id || !$(part).hidden;
@@ -37,7 +38,15 @@ function drawCode(url) {
   return true;
 }
 const here = {
-  ai: openAi,
+  async ai() {
+    // At once: the browser only allows it right after a click.
+    if (chrome.sidePanel) await chrome.sidePanel.open({ windowId });
+    else {
+      const { aiSite } = await local.get({ aiSite: "chatgpt" });
+      await chrome.tabs.create({ url: (SITES.find(s => s[0] === aiSite) ?? SITES[0])[2] });
+    }
+    close();
+  },
   async qr() {
     if (!open("qr")) return;
     const { url } = await tabNow();
@@ -49,7 +58,7 @@ const here = {
   text() {
     if (open("text")) $("text").querySelector("textarea").focus();
   },
-  file: () => $("picker").click(),
+  file: () => chrome.tabs.create({ url: "file.html" }),
   options: () => chrome.runtime.openOptionsPage(),
   new: () => chrome.tabs.create({ url: "whatsnew.html" }),
 };
@@ -64,17 +73,10 @@ document.addEventListener("click", async e => {
   const { id } = await tabNow();
   const done = await chrome.runtime.sendMessage({ use: tool, tabId: id }).catch(() => null);
   block.ariaBusy = "false";
+  // What these do is seen on the page.
+  if (done?.ok && ["read", "view", "translate", "pdf"].includes(tool)) return close();
   say(done?.text ?? "That did not work. Try again.", !!done?.ok);
 });
-
-$("picker").onchange = e => {
-  const [file] = e.target.files;
-  e.target.value = "";
-  // Pages would run with the rights of the extension.
-  if (!file) return;
-  if (!/^(application\/pdf|text\/plain|image\/(png|jpeg|gif|webp)|video\/.+|audio\/.+)$/.test(file.type)) return say("This kind of file cannot be opened here.", false);
-  chrome.tabs.create({ url: URL.createObjectURL(file) });
-};
 
 // Translate a text
 
@@ -101,37 +103,13 @@ async function takeWords() {
 
 // Websites in English
 
-let site = "";
 async function paint() {
-  const { englishOn, english } = await local.get({ englishOn: true, english: {} });
-  const tab = await tabNow();
-  const url = tab?.url ?? "";
-  site = /^https?:/.test(url) ? new URL(url).hostname : "";
-  $("english").ariaChecked = String(englishOn);
-  $("original").ariaChecked = String(english[site] === "original");
-  $("original").disabled = !site || !englishOn;
-  $("original").querySelector("small").textContent = site;
+  $("english").ariaChecked = String((await local.get({ englishOn: true })).englishOn);
 }
 $("english").onclick = async () => {
   await local.set({ englishOn: $("english").ariaChecked !== "true" });
 };
-$("original").onclick = async () => {
-  const { english } = await local.get({ english: {} });
-  if (english[site] === "original") delete english[site];
-  else english[site] = "original";
-  await local.set({ english });
-  say("Load the page again to see it.");
-};
 
-chrome.tabs.onActivated.addListener(() => {
-  $("qr").hidden = true;
-  paint();
-});
-chrome.tabs.onUpdated.addListener((_, { url }, tab) => {
-  if (!url || !tab.active) return;
-  $("qr").hidden = true;
-  paint();
-});
 chrome.storage.onChanged.addListener((changes, area) => {
   if (area === "local") paint();
   else if (changes.words?.newValue) takeWords();

@@ -20,7 +20,7 @@ export async function fetchAmy(progress) {
     at += part.length;
     progress(Math.floor((100 * at) / SIZE));
   }
-  const sum = new Uint8Array(await crypto.subtle.digest("SHA-256", all)).toHex();
+  const sum = [...new Uint8Array(await crypto.subtle.digest("SHA-256", all))].map(b => b.toString(16).padStart(2, "0")).join("");
   if (sum !== SUM) throw new Error("The voice did not arrive complete. Try again.");
   await (await shelf()).put(FROM, new Response(all));
 }
