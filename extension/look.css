@@ -88,3 +88,7 @@ body.with-ai { overflow: hidden; }
 #ai-note { margin: 0; padding: 8px 12px; font-size: 12.5px; background: color-mix(in srgb, var(--accent) 12%, transparent); }
 #ai-note:empty { display: none; }
 #ai iframe { flex: 1; width: 100%; min-height: 0; border: 0; background: #fff; }
+#ai-tools { display: flex; justify-content: space-around; padding: 3px 8px; border-bottom: 1px solid var(--line); }
+#ai-tools button { display: grid; place-items: center; width: 44px; height: 32px; padding: 0; border: 0; border-radius: 9px; background: none; color: var(--accent); }
+#ai-tools button:hover { background: color-mix(in srgb, var(--accent) 14%, transparent); }
+#ai-tools button[aria-busy=true] { opacity: .5; }

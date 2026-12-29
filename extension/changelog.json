@@ -1,6 +1,28 @@
 {
   "releases": [
     {
+      "version": "1.2.0",
+      "date": "2026-12-29",
+      "changes": [
+        {
+          "type": "new",
+          "text": "The natural voice Amy is now inside the extension. She is fetched once (63 MB), works offline after that, and needs no other program."
+        },
+        {
+          "type": "new",
+          "text": "Ask AI has a row of tools: read aloud, reading view, translate, snapshot, scroll shot and save PDF work while the AI stays open."
+        },
+        {
+          "type": "improved",
+          "text": "Going back from Ask AI to the tools keeps your conversation."
+        },
+        {
+          "type": "removed",
+          "text": "The voice Ryan and the separate voice helper."
+        }
+      ]
+    },
+    {
       "version": "1.1.1",
       "date": "2026-12-29",
       "changes": [

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Tries the extension in a real browser with an empty profile and no sound.
-// usage: node tests/check.mjs WORK_DIR BROWSER [ARGS…]   (the voice helper should run)
+// usage: node tests/check.mjs WORK_DIR BROWSER [ARGS…]   (AMY=file.onnx: use this voice instead of fetching it)
 import { spawn, execFileSync } from "node:child_process";
 import { createServer } from "node:http";
 import { mkdirSync, writeFileSync, rmSync, cpSync, readFileSync, readdirSync, existsSync } from "node:fs";
@@ -34,7 +34,9 @@ const pages = {
   "/en/news": "<!doctype html><html lang=en><title>News</title><body><p>English news</p>",
   "/only": `<!doctype html><html lang=tr><meta charset=utf-8><title>Sadece</title><body><p>${tr.repeat(6)}</p>`,
 };
+let voiceFile = "";
 const server = createServer((q, r) => {
+  if (q.url === "/voice" && voiceFile) return r.writeHead(200, { "access-control-allow-origin": "*" }).end(readFileSync(voiceFile));
   if (q.url === "/pic.svg") return r.writeHead(200, { "content-type": "image/svg+xml" }).end('<svg xmlns="http://www.w3.org/2000/svg" width="300" height="200"><rect width="300" height="200" fill="teal"/></svg>');
   const page = pages[q.url];
   r.writeHead(page ? 200 : 404, { "content-type": "text/html; charset=utf-8" }).end(page ?? "");
@@ -99,7 +101,7 @@ try {
   step("What's new opens by itself", news);
   const whats = await attach(news.targetId);
   await until(() => whats.run("document.querySelectorAll('.tag').length"));
-  step("What's new has red NEW tags", await whats.run("[document.querySelectorAll('.tag').length, document.querySelectorAll('details[open]').length].join()") === "1,1");
+  step("What's new has red NEW tags", await whats.run("[document.querySelectorAll('.tag').length, document.querySelectorAll('details[open]').length].join()") === "4,1");
   await whats.picture("new.png");
   const worker = await attach((await until(async () => (await targets()).find(t => t.type === "service_worker" && t.url.includes(ID)))).targetId);
 
@@ -113,8 +115,53 @@ try {
   const use = (name, page) => helperPage.run(`chrome.runtime.sendMessage({ use: "${name}", tabId: ${page.tab} })`);
   const front = page => worker.run(`chrome.tabs.update(${page.tab}, { active: true }).then(() => 1)`);
   await helperPage.picture("options.png");
-  step("options: natural voices are ready", (await helperPage.run("document.getElementById('helper').textContent")).includes("ready"));
+  if (process.env.AMY) {
+    voiceFile = process.env.AMY;
+    await helperPage.run(`import("./voice/amy.js").then(async () => { const from = (await (await fetch("voice/amy.js")).text()).match(/https:\\/\\/huggingface[^"]*/)[0]; await (await caches.open("voice")).put(from, await fetch("${site}/voice")); location.reload(); })`).catch(() => {});
+  } else {
+    await helperPage.run("document.getElementById('get').click(), 1");
+  }
+  await wait(600);
+  step("Amy is here", await until(() => helperPage.run("document.getElementById('helper').textContent.startsWith('Amy is ready')").catch(() => false), 90000), await helperPage.run("document.getElementById('helper').textContent"));
 
+  // How fast it speaks
+  const spoken = await helperPage.run(`(async () => {
+    const maker = new Worker("voice/worker.js", { type: "module" }), out = [];
+    for (const [id, text] of ["Hello.", "The sea is calm in the morning, and the fishermen leave the harbour before the sun is up.", "They come back at noon, with 3.5 tons of fish (mostly sardines)!"].entries()) {
+      const from = performance.now();
+      const { sound, error } = await new Promise(done => { maker.onmessage = e => done(e.data); maker.postMessage({ id, text }); });
+      out.push(error ? { error } : { seconds: +((sound.size - 44) / 44100).toFixed(1), took: Math.round(performance.now() - from), wav: id && btoa(Array.from(new Uint8Array(await sound.arrayBuffer()), c => String.fromCharCode(c)).join("")) });
+    }
+    maker.terminate();
+    return out;
+  })()`);
+  spoken.forEach((s, i) => s.wav && writeFileSync(join(work, `amy${i}.wav`), Buffer.from(s.wav, "base64")));
+  step("Amy speaks, faster than she reads", spoken.every(s => s.seconds > 0.4) && spoken[1].took < spoken[1].seconds * 1000, spoken.map(({ wav, ...s }) => s));
+
+  if (process.env.MEM) {
+    // Memory of the whole browser: before, while Amy reads, and after she has closed
+    const used = () => {
+      let sum = 0;
+      for (const pid of readdirSync("/proc").filter(p => /^\d+$/.test(p))) {
+        try {
+          if (readFileSync(`/proc/${pid}/cmdline`, "utf8").includes(profile) || readFileSync(`/proc/${pid}/cmdline`, "utf8").includes("--type=")) {
+            if (readFileSync(`/proc/${pid}/stat`, "utf8").split(") ")[1].split(" ")[2] === String(child.pid)) sum += +readFileSync(`/proc/${pid}/smaps_rollup`, "utf8").match(/^Pss:\s+(\d+)/m)[1];
+          }
+        } catch { /* gone, or not ours */ }
+      }
+      return Math.round(sum / 1024);
+    };
+    const page = await openPage("/a");
+    await wait(4000);
+    const before = used();
+    await use("read", page);
+    await wait(9000);
+    const during = used();
+    await use("read", page);
+    await wait(36000);
+    console.log("MB before, while reading, after:", before, during, used());
+    throw 0;
+  }
   if (process.env.AI) {
     const news = await openPage("/a");
     const { windowId } = await worker.run(`chrome.tabs.get(${news.tab})`);
@@ -130,6 +177,7 @@ try {
     for (const site of process.env.AI.split(",")) {
       await worker.run(`chrome.storage.local.set({ aiSite: "${site}", aiLive: false }).then(() => 1)`);
       await panel.run("document.getElementById('ai').hidden || document.getElementById('ai-back').click(); document.querySelector('[data-tool=ai]').click(); 1");
+      await panel.run("document.getElementById('ai-again').click(), 1");
       const host = await panel.run(`import("./sites.js").then(({ SITES }) => new URL(SITES.find(s => s[0] === "${site}")[2]).hostname)`);
       const target = await until(async () => (await targets()).find(t => t.type === "iframe" && t.url.includes(host.split(".")[0])), 12000);
       await wait(4000);
@@ -153,10 +201,24 @@ try {
       }
       await panel.picture(`ai-${site}.png`);
     }
+    // Other tools while the AI is open
+    const frameId = async () => (await targets()).find(t => t.type === "iframe" && t.url.startsWith("https://"))?.targetId;
+    const old = await frameId();
+    await panel.run("document.querySelector('#ai-tools [data-tool=read]').click(), 1");
+    step("read aloud next to the AI", (await until(() => news.run("!!CSS.highlights.get('reefora-speak')"))) && (await panel.run("!document.getElementById('ai').hidden")));
+    await panel.picture("ai-tools.png");
+    await panel.run("document.querySelector('#ai-tools [data-tool=read]').click(), 1");
+    await panel.run("document.getElementById('ai-back').click(), 1");
+    await wait(400);
+    await panel.run("document.querySelector('.bigs [data-tool=ai]').click(), 1");
+    await wait(600);
+    step("the conversation stays", old && old === (await frameId()));
     // Live
     const bare = await openPage("/only");
     await worker.run("chrome.storage.local.set({ aiSite: 'gemini', aiLive: true }).then(() => 1)");
     await panel.run("document.getElementById('ai-back').click(); document.querySelector('[data-tool=ai]').click(); 1");
+    await wait(300);
+    await panel.run("document.getElementById('ai-again').click(), 1");
     const target = await until(async () => (await targets()).find(t => t.type === "iframe" && t.url.includes("gemini.google.com")), 12000);
     await wait(5000);
     const inside = await attach(target.targetId);
@@ -201,7 +263,7 @@ try {
     for (const type of ["mousePressed", "mouseReleased"]) await send("Input.dispatchMouseEvent", { type, x, y: h - 45, button: "left", clickCount: 1 }, a.sessionId);
     await wait(150);
   }
-  step("the bar changes the voice", (await chosen()) === "ryan" && (await a.run("!!CSS.highlights.get('reefora-speak')")));
+  step("the bar changes the voice", (await chosen()) === "browser" && (await a.run("!!CSS.highlights.get('reefora-speak')")));
   await wait(1500);
   await a.picture("voice.png");
   await use("read", a);

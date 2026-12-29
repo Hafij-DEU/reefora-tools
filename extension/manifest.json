@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Reefora Tools",
-  "version": "1.1.1",
+  "version": "1.2.0",
   "minimum_chrome_version": "120",
   "description": "Ask AI, reading view, read aloud, translate, snapshots, QR codes and websites in English, in one side panel.",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAjbCMdl08XD3y7HliD2Dq35XsYsgLJ3DYPjcalHZs+jj/1cfrzoMTYe+IFCuUuYrdv/xwAaQ9EID4/SkBckM3af+R9O3DZSkuA60D9OqBirTI/8YZEDFXQmga7z1/EgSB0wZ5OZdUmOdaHmWmLgjpxUQ0au6Cj/IB43F1Xlw+NxFxzCr6P3eJD2IncsGfnmUuJSHaWoKcbtaZJk3pTPmuODxxzQLTNWhkuBsIpnTTJFAM07waHQcEEDVFxbFY5veDyRoVpRSImDOHlZ8d2KMliq4aY3iheon4dA/Zl4TJjG/e8pSGdgFurCSinmXnz9itnZhf3Qy2WfEONLMJ8MSdjQIDAQAB",
@@ -36,7 +36,8 @@
     "contextMenus",
     "downloads",
     "offscreen",
-    "declarativeNetRequestWithHostAccess"
+    "declarativeNetRequestWithHostAccess",
+    "unlimitedStorage"
   ],
   "host_permissions": [
     "<all_urls>"
@@ -100,5 +101,8 @@
       "run_at": "document_idle",
       "all_frames": true
     }
-  ]
+  ],
+  "content_security_policy": {
+    "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'"
+  }
 }

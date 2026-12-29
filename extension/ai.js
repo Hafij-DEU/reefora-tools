@@ -97,11 +97,13 @@ export async function openAi() {
   box.hidden = false;
   if (!frame) await load();
 }
+/** Shows a message of another tool while the AI is open. */
+export const noteAi = say;
+
+/** Back to the tools. The conversation stays as it is. */
 function closeAi() {
   box.hidden = true;
   document.body.classList.remove("with-ai");
-  frame?.remove();
-  frame = null;
 }
 
 // The user has clicked or typed in the AI. This comes from page/ai-box.js, the

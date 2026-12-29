@@ -99,14 +99,14 @@
     <button title="Sentence before"><svg viewBox="0 0 16 16"><path d="M10 3.500L5.500 8l4.500 4.500"/></svg></button>
     <button class="main"><svg viewBox="0 0 16 16"><path/></svg></button>
     <button title="Next sentence"><svg viewBox="0 0 16 16"><path d="M6 3.500L10.500 8L6 12.500"/></svg></button>
-    <button title="Speed"></button><button title="Change the voice" hidden></button><span role="status"></span>
+    <button title="Speed"></button><button title="Change the voice" hidden></button><span role="status"></span><button class="main" id="get" hidden>Get Amy (63 MB)</button>
     <button title="Stop"><svg viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8"/></svg></button></div>`;
-  const [before, middle, next, speed, who, stop] = root.querySelectorAll("button");
+  const [before, middle, next, speed, who, get, stop] = root.querySelectorAll("button");
   const status = root.querySelector("span");
   let playing = true;
   let rate = 1;
   let voice = "amy";
-  const VOICES = { amy: "Amy", ryan: "Ryan", browser: "Browser" };
+  const VOICES = { amy: "Amy", browser: "Browser" };
   let changed = false;
   function paint() {
     middle.title = playing ? "Pause" : "Go on";
@@ -127,8 +127,26 @@
     if (port || closed) return;
     port = chrome.runtime.connect({ name: "speak" });
     port.onDisconnect.addListener(() => (port = null));
-    port.onMessage.addListener(({ n, ended, error, by }) => {
+    port.onMessage.addListener(({ n, ended, error, by, offer, got, here, failed }) => {
+      if (closed) return;
+      if (got !== undefined) return void (status.textContent = `Fetching Amy: ${got}%`);
+      if (failed) {
+        status.textContent = failed;
+        get.hidden = false;
+        return;
+      }
+      if (here) {
+        playing = true;
+        paint();
+        return void speak();
+      }
       if (n !== number || closed) return;
+      if (offer) {
+        playing = false;
+        status.textContent = "The natural voice Amy is fetched once, from huggingface.co.";
+        get.hidden = false;
+        return paint();
+      }
       if (error) {
         playing = false;
         status.textContent = error;
@@ -136,7 +154,8 @@
       }
       if (by) {
         who.textContent = VOICES[by];
-        status.textContent = changed && by !== voice ? "Amy and Ryan need the voice helper, see Options." : "";
+        status.textContent = "";
+        get.hidden = true;
         changed = false;
       }
       if (!ended) return;
@@ -150,7 +169,7 @@
     const mine = ++number;
     await connect();
     if (mine !== number) return;
-    port?.postMessage({ n: number, say: all[now].text, next: all[now + 1]?.text, language, voice, rate });
+    port?.postMessage({ n: number, say: all[now].text, next: all[now + 1]?.text, language, voice, rate, wish: changed });
   }
   function close() {
     if (closed) return;
@@ -186,6 +205,12 @@
     paint();
   };
 
+  get.onclick = e => {
+    if (!e.isTrusted) return;
+    get.hidden = true;
+    status.textContent = "Fetching Amy…";
+    connect().then(() => port?.postMessage({ fetch: true }));
+  };
   who.onclick = e => {
     if (!e.isTrusted) return;
     const names = Object.keys(VOICES);
@@ -202,6 +227,7 @@
   (async () => {
     ({ rate, voice } = await chrome.storage.local.get({ rate: 1, voice: "amy" }));
     if (!SPEEDS.includes(rate)) rate = 1;
+    if (!VOICES[voice]) voice = "amy";
     paint();
     if (!all.length) {
       playing = false;

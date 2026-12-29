@@ -27,16 +27,16 @@ Nothing goes to the makers of Reefora Tools. Text that you translate is sent to 
 
 It needs access to all websites because the tools work on the page that you have open. AI websites do not allow themselves to be shown inside another page; the extension lifts that for its side panel only, not for your tabs.
 
-## Natural voices (optional, Linux)
+## The voice Amy
 
-Read aloud uses the voices of the browser. For the voices Amy and Ryan there is a small helper in Rust, in `voice/`. It only listens on this computer (`127.0.0.1:47831`), only answers this extension, starts when it is needed and stops after 90 seconds.
+Read aloud can speak with Amy, a natural English voice. She runs inside the extension, on your computer. She is not in the download: press "Get Amy" the first time. She is then fetched once (63 MB) from [her makers](https://huggingface.co/rhasspy/piper-voices), checked and kept for offline use. She takes about 300 MB of memory while she reads, and gives it back half a minute after you stop. For other languages the voices of the browser are used.
 
-It is not in the releases, because it needs [Piper](https://github.com/rhasspy/piper) and [voices](https://github.com/rhasspy/piper-voices) that have their own licences (Ryan: CC BY-NC-SA 4.0). To build a package from a folder with Piper, and the two voices in `voices/`: `packaging/build.sh SPEECH_DIR WORK_DIR`.
+The engines are in `extension/voice/`, with their licences in `LICENSES.txt`.
 
 ## Development
 
-- `extension/` is the extension, without any build step.
-- `node tests/check.mjs WORK_DIR BROWSER` tries everything in a real browser with an empty profile. The voice helper must be running.
+- `extension/` is the extension, without any build step. `packaging/build.sh` makes the zip.
+- `node tests/check.mjs WORK_DIR BROWSER` tries everything in a real browser with an empty profile. It fetches Amy; with `AMY=file.onnx` it uses a file that you have.
 - `AI=chatgpt,gemini node tests/check.mjs …` tries Ask AI with the real websites. Claude, Le Chat and DeepSeek stop automatic browsers, so those need a try by hand.
 - A new version needs its number in `extension/manifest.json` and its entry in `extension/changelog.json`, which What's new shows.
 

@@ -1,8 +1,0 @@
-[Unit]
-Description=Natural voices for Reefora Tools
-
-[Socket]
-ListenStream=127.0.0.1:47831
-
-[Install]
-WantedBy=sockets.target

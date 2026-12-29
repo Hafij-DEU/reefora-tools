@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-import { openAi } from "./ai.js";
+import { noteAi, openAi } from "./ai.js";
 import { qr } from "./qr.js";
 
 const $ = id => document.getElementById(id);
@@ -8,6 +8,7 @@ const note = $("note");
 let timer = 0;
 
 function say(text, good = true) {
+  if (document.body.classList.contains("with-ai")) return noteAi(text);
   clearTimeout(timer);
   note.textContent = text;
   note.classList.toggle("bad", !good);
@@ -53,7 +54,7 @@ const here = {
   new: () => chrome.tabs.create({ url: "whatsnew.html" }),
 };
 
-document.querySelector(".bigs").addEventListener("click", async e => {
+document.addEventListener("click", async e => {
   const block = e.target.closest("[data-tool]");
   if (!block || block.ariaBusy === "true") return;
   const { tool } = block.dataset;

@@ -1,11 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-only
+import { amy } from "./voice/amy.js";
+
 const $ = id => document.getElementById(id);
 const local = chrome.storage.local;
 
 async function paint() {
   const set = await local.get({ englishOn: true, noAsking: false, to: "en", voice: "amy", english: {}, aiLive: false, aiNot: [] });
   for (const id of ["englishOn", "noAsking", "aiLive"]) $(id).ariaChecked = String(set[id]);
-  for (const id of ["to", "voice"]) $(id).value = set[id];
+  $("to").value = set.to;
+  $("voice").value = set.voice === "browser" ? "browser" : "amy";
   const row = (site, words, forget) => {
     const row = document.createElement("button");
     row.className = "row";
@@ -43,17 +46,29 @@ paint();
 
 $("keys").onclick = () => chrome.tabs.create({ url: "chrome://extensions/shortcuts" });
 
-const ready = await fetch("http://127.0.0.1:47831/ready", { method: "POST" }).then(r => r.ok, () => false);
-$("helper").textContent = ready ? "Natural voices are ready." : "The browser’s own voice is used. Amy and Ryan need the voice helper, see github.com/Hafij-DEU/reefora-tools.";
-
 let port = null;
-$("try").onclick = async () => {
+async function player() {
   port?.disconnect();
   await chrome.runtime.sendMessage({ player: true });
   port = chrome.runtime.connect({ name: "speak" });
-  port.onMessage.addListener(({ ended, error }) => {
-    if (error) $("helper").textContent = error;
-    if (ended || error) port?.disconnect();
+  port.onMessage.addListener(({ ended, error, offer, got, here, failed }) => {
+    if (got !== undefined) $("helper").textContent = `Fetching Amy: ${got}%`;
+    if (failed || error) $("helper").textContent = failed ?? error;
+    if (offer) $("helper").textContent = "Get the voice Amy first.";
+    if (here || failed) showVoice(failed);
+    if (ended || error || offer || here || failed) port?.disconnect();
   });
-  port.postMessage({ n: 1, say: "Hello. This is how I read a page to you.", language: "en", voice: $("voice").value, rate: 1 });
+  return port;
+}
+async function showVoice(failed) {
+  const here = !!(await amy());
+  $("get").hidden = here;
+  if (!failed) $("helper").textContent = here ? "Amy is ready. She speaks on this computer, also offline." : "";
+}
+showVoice();
+$("get").onclick = async () => {
+  $("get").hidden = true;
+  $("helper").textContent = "Fetching Amy…";
+  (await player()).postMessage({ fetch: true });
 };
+$("try").onclick = async () => (await player()).postMessage({ n: 1, say: "Hello. This is how I read a page to you.", language: "en", voice: $("voice").value, rate: 1 });
